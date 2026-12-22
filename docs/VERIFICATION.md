@@ -1,6 +1,32 @@
-# Verification and limits
+# Verification And Limits
 
-Source workstation observations, September 12, 2026:
+## December 22, 2026
+
+Claude Code 2.1.355 and 2.1.356, RTK 1.4.0, Python 3 on Linux.
+
+| Check | Result |
+|---|---|
+| `tests/test_guard.py`, this copy of the guard | 67 must stop, 0 missed; 51 must pass, 0 false alarms |
+| `tests/test_guard.py`, the September guard | 19 missed, 21 false alarms |
+| Denial canary in an active Claude Code session | Blocked by the installed guard before it ran |
+| `tests/test_adapter.py` | 17 tests passed |
+| `tests/test_host_validation.py` | 2 tests passed |
+| `tools/usage_census.py`, old and new version on a 149 MB sample | Same totals |
+| `tools/host_probe.py --check` | **Not run.** Codex is no longer on this workstation |
+
+The installed guard differs from this copy by a few private rules and some comments.
+
+Forms the guard does **not** stop, each one tried: a delete whose path is held in a variable, a
+script file, `base64 -d | sh`, an alias, `shutil.rmtree` in inline Python, a container that
+mounts `/`, `rm -rf ~/Documents`, `rm -rf ../..`, `git reset --hard` and deleting a remote
+branch. Input that is not valid JSON is allowed through.
+
+The guard can also stop a harmless command. Inline code that can start programs is judged by
+the older rule, dangerous words anywhere, so a quoted example inside it is refused.
+
+## September 12, 2026
+
+Codex 0.154.0, with the September guard:
 
 | Check | Result |
 |---|---|
@@ -34,22 +60,23 @@ execution, but a scripted loopback model endpoint. It proves the host boundary, 
 production-model behavior or universal safety. No raw request logs are published:
 they can contain private instruction and session metadata even in a local test.
 
-The existing guard intentionally uses pattern checks and is fail-open when parsing
-fails. It can block harmless quoted examples, and it is not guaranteed to catch every
-indirect, encoded or dynamically constructed command. The adapter's fail-closed error
-handling does not turn this heuristic into a complete security sandbox. Those limits
-were retained and disclosed, not silently weakened or claimed fixed.
+The probe's canary changed in December, from a quoted `printf` to
+`false && git push --force ...`, because the new guard rightly allows the first one.
 
-The public source has portable path handling and must be tested separately on a new
-host. The supplied host probe checks whatever hook is actually installed, while
-`tests/test_adapter.py` checks the source copy in this repository.
+## What The Checks Do Not Show
 
-Remaining gates:
+The adapter blocks on its own errors and the guard allows on unreadable input. Neither
+makes this a security sandbox.
+
+`tests/test_guard.py` and `tests/test_adapter.py` check the source copies in this
+repository. They do not show that a hook is installed or fires on your machine. The canary
+in [SETUP.md](SETUP.md) does.
+
+Still open:
 - matched context-cap/effort quality and cost experiments;
-- approved, fact-preserving memory reduction under verified loader limits;
 - general code-mode schema/batching savings under a real provider workload;
-- review after client, RTK, hook or configuration upgrades;
+- a new Codex host run with the December guard;
+- review after client, RTK, hook or configuration upgrades.
 
-The original private evidence and backups remain on the owner's machine. Aggregate
-numbers and representative outputs here are sanitized summaries. They are not a
-replacement for independently running the checks on the recipient's machine.
+The original private evidence and backups remain on the owner's machine. Numbers and
+outputs here are sanitized summaries. They do not replace running the checks yourself.

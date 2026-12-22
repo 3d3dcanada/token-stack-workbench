@@ -1,86 +1,102 @@
 # Token Stack Workbench
 
-**Measure and check a Claude Code and Codex setup that spends fewer tokens, without trusting a hook just because it is registered.**
+**Measure and check a coding agent setup that spends fewer tokens, and prove that its safety hook really fires.**
 
-This repository is the cleaned-up record of a real Linux workstation where Claude Code and Codex run every day. It holds the hook scripts that make it work, the tests and host probes that prove they actually execute, the measurements behind each recommendation, and a review prompt you can hand to another person or agent before adopting anything.
+This is the cleaned-up record of a Linux workstation where Claude Code runs every day. It holds a command guard with its test lists, a
+tool that counts the tokens you really used, the measurements behind each recommendation, and a review prompt you can hand to another
+person or agent before you copy anything.
 
-Built by [3D3D](https://3d3d.ca) with Claude and Codex. Apache-2.0.
+Built by [3D3D](https://3d3d.ca) with Claude and Codex. Last updated December 22, 2026.
 
 > The main lesson: **test what executes.** A hook listed in a config file is not proof that it runs, rewrites or blocks anything.
 
-## Who it is for
+## What It Found
 
-- People running Claude Code or Codex for long sessions who want lower token use they can measure.
-- Anyone adding RTK or a command guard to an agent and wanting proof that it fires on the real host.
-- Reviewers who need to see which numbers were measured and which were modelled.
+| | Before | After |
+|---|---:|---:|
+| Tokens a fresh Claude Code session loads | 71.7k | 39.4k |
+| Dangerous commands the guard missed, of 67 | 19 | 0 |
+| Harmless commands the guard stopped, of 51 | 21 | 0 |
 
-## What is inside
+What made a session lighter: agent files kept inside the project that uses them, rules moved out of the memory index, and an index of one
+line per item. The full story is in [docs/UPDATE-2026-12-22.md](docs/UPDATE-2026-12-22.md).
 
-| Path | What it is |
-|---|---|
-| `src/rtk-pre-tool.py` | Codex `PreToolUse` adapter: validate, guard, rewrite through RTK, guard again, return a compatible rewrite. Fails closed on its own errors. |
-| `src/3d3d-guard.sh` | A pattern guard that blocks a short list of catastrophic shell commands. A heuristic, not a sandbox. |
-| `tests/test_adapter.py` | Unit tests for the adapter: malformed input, guard denials, idempotence, multi-command strings. |
-| `tests/test_host_validation.py` | Tests for the host probe's own checks. |
-| `tools/host_probe.py` | Runs the real local Codex host against a loopback scripted endpoint and checks that the rewrite and the denial actually happen. No model calls, no token spend. |
-| `tools/usage_census.py` | Counts recorded usage from your own transcripts, deduplicated by request ID, without printing their contents. |
-| `REVIEW-PROMPT.md` | One prompt that walks a reviewer through the whole setup before anything is copied. |
-| `docs/` | The full handoff, measurements, setup notes, verification limits and sources. |
+From the September study of 75 sessions and 13,231 requests ([docs/MEASUREMENTS.md](docs/MEASUREMENTS.md)):
 
-## Quick start
+- **Count by request ID.** Adding up every content block overstated output tokens 2.81 times.
+- **Earlier compaction is the largest modelled saving.** Holding the same requests to 200k tokens removes 54.84% of input, before the cost
+  of summaries and cache rebuilds. This was modelled, not run.
+- **Keep the full reads you need.** Reading the right lines and rereading less beat adding another automatic context layer.
+- **RTK's counters are estimates,** not money saved.
 
-Requirements: Linux, Bash, Python 3.11 or newer, Git, and [RTK](https://github.com/rtk-ai/rtk) at `~/.local/bin/rtk`. Read the code before running it.
+## Quick Start
+
+You need Linux, Bash, Python 3.11 or newer and Git. Read the code before you run it. Nothing here installs itself or edits your settings.
 
 ```bash
 git clone https://github.com/3d3dcanada/token-stack-workbench.git
 cd token-stack-workbench
-python3 tests/test_adapter.py
+python3 tests/test_guard.py                          # the guard against both lists; nothing on them is run
 python3 tools/usage_census.py --self-test
+python3 tools/usage_census.py --since 2026-12-01     # your own Claude Code history, totals only
 ```
 
-After you have installed the adapter yourself and trusted it in your Codex configuration:
+See what a fresh session of yours loads:
 
 ```bash
-python3 tools/host_probe.py --check
+claude -p "/context"
 ```
 
-The probe uses a disposable Git fixture and an inert `printf` as its denial canary. It installs nothing, grants no trust and edits no guard. It was tested on Codex 0.154.0; revalidate on later versions.
-
-To measure your own usage:
+To connect the guard and [RTK](https://github.com/rtk-ai/rtk) to Claude Code, follow [docs/SETUP.md](docs/SETUP.md). Then prove that the
+guard fires. Ask Claude Code to run this line, which does nothing even if the guard is missing:
 
 ```bash
-python3 tools/usage_census.py --since 2026-09-04
+false && git push --force TOKEN_STACK_INERT_CANARY
 ```
 
-Setup details, config fragments and what never to copy between machines are in [docs/SETUP.md](docs/SETUP.md).
+It must come back as `3D3D guard BLOCKED`.
 
-## What the measurements showed
+## What Is Inside
 
-From 75 sessions and 13,231 unique requests on the source workstation, September 4 to 12, 2026. Full tables and caveats are in [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md).
+| Path | What it is |
+|---|---|
+| `src/3d3d-guard.sh` | A hook that stops a short list of commands you cannot undo: wiping home or system folders, disk wipes, force pushes, repository deletion, power off. It also stops inline Python that could run for ever. |
+| `tests/test_guard.py` | The two lists for the guard: 67 commands that must stop and 51 that must pass. |
+| `tools/usage_census.py` | Counts recorded usage from your own transcripts, once per request, without printing their contents. |
+| `src/rtk-pre-tool.py` | For Codex: check, guard, shorten through RTK, guard again. It blocks the command when any of its own steps fails. |
+| `tests/test_adapter.py` | Tests for the Codex adapter. They need RTK at `~/.local/bin/rtk`. |
+| `tools/host_probe.py` | For Codex: runs the real local program against a scripted endpoint and checks that the rewrite and the denial happen. No model calls. |
+| `tests/test_host_validation.py` | Tests for the probe's own checks. |
+| `REVIEW-PROMPT.md` | One prompt that walks a reviewer through the whole setup. |
 
-- **Count by request ID.** Summing every content block overstated output tokens 2.81 times.
-- **Earlier compaction is the largest modelled lever.** A 200k fixed-sequence clamp removes 54.84% of input before summary and cache-rebuild overhead.
-- **The suspected Codex guard gap did not exist.** Nested shell calls are normalised to `Bash`, and the RTK rewrite reached execution. Keep code mode on.
-- **Keep the full reads you need.** Targeted line ranges and fewer rereads beat adding another automatic context layer.
-- **RTK counters are estimates,** not money saved. Effort comparisons in the sample are correlations, not A/B tests.
+The Codex parts date from September 2026 and Codex 0.154.0. Codex is no longer used on the source workstation, so the probe has not been
+run since then. The adapter's own tests pass with RTK 1.4.0.
 
-## Safety notes
+## Limits
 
-- The guard is a pattern filter with known limits; its parser fails open. The adapter fails closed on its own validation and subprocess errors. Neither is a security sandbox.
-- Nothing here edits your configuration. Merge the config fragments by hand, keep your existing guard first, and never copy hook-trust hashes from another machine.
-- The repository holds no transcripts, memory, credentials, customer records or personal configuration.
+- The guard reads the command it is given. It does not see inside a script file, a variable that holds a path, an alias, encoded text or
+  another program's own delete call. It is a safety net for mistakes, not a sandbox.
+- It lets you delete a folder inside your home, such as `~/Documents`, and it does not stop `git reset --hard` or deleting a remote branch.
+- It can still stop a harmless command. Inline Python, Node, Perl or Ruby that can start programs is judged by its words, so a dangerous
+  command quoted inside that code is refused.
+- When the guard cannot read its input, it lets the command through. The Codex adapter does the opposite and blocks.
+- Never copy hook trust hashes from another machine, and keep a guard you already have.
+
+This repository holds no transcripts, memory, credentials, customer records or personal settings.
 
 ## Documentation
 
 1. [REVIEW-PROMPT.md](REVIEW-PROMPT.md): start here if you are reviewing.
-2. [docs/HANDOFF.md](docs/HANDOFF.md): what was installed, what was corrected and why.
-3. [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md): the numbers and how they were counted.
-4. [docs/SETUP.md](docs/SETUP.md): adapting it to another machine.
-5. [docs/VERIFICATION.md](docs/VERIFICATION.md): what was proven and what was not.
-6. [docs/SOURCES.md](docs/SOURCES.md): official documentation used.
+2. [docs/UPDATE-2026-12-22.md](docs/UPDATE-2026-12-22.md): what changed in December and why.
+3. [docs/SETUP.md](docs/SETUP.md): connecting it on another machine.
+4. [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md): the September numbers and how they were counted.
+5. [docs/VERIFICATION.md](docs/VERIFICATION.md): what was proven, when, and what was not.
+6. [docs/HANDOFF.md](docs/HANDOFF.md): the September history: what was installed, corrected and rejected.
+7. [docs/SOURCES.md](docs/SOURCES.md): the official documentation used.
 
 ## Licence
 
-Apache License 2.0. See [LICENSE](LICENSE). RTK, CodeGraph, Claude Code, Codex and every other dependency keep their own licences; nothing here grants rights to them.
+Apache License 2.0. See [LICENSE](LICENSE). RTK, CodeGraph, Claude Code, Codex and every other dependency keep their own licences; nothing
+here grants rights to them.
 
 Copyright 2026 3D3D.

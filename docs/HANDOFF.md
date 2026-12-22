@@ -1,4 +1,8 @@
-# Full token-stack handoff
+# The September 2026 Handoff
+
+**This is history, kept as it was written.** The guard, the versions and the memory index have
+changed since, and Codex is no longer used on the workstation. For today's state read
+[UPDATE-2026-12-22.md](UPDATE-2026-12-22.md).
 
 This covers the token-stack work by Claude and Codex, not unrelated applications on
 the original workstation. Dates are snapshots, not current guarantees on another host.

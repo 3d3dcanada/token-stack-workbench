@@ -1,6 +1,7 @@
 """Aggregate local usage without emitting transcript text, IDs, paths or credentials."""
 import argparse
 from collections import Counter
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 
@@ -29,8 +30,12 @@ def collect(rows):
 
 def rows(root, since):
     for path in sorted(root.glob('*/*.jsonl')):
+        if datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).isoformat() < since:
+            continue  # Last written before the window opens.
         with path.open(errors='replace') as stream:
             for line in stream:
+                if '"usage"' not in line:
+                    continue  # Tool results are most of the bytes and carry no usage record.
                 try:
                     row = json.loads(line)
                 except ValueError:

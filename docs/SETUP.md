@@ -1,40 +1,13 @@
-# Adapt to another machine
+# Adapt To Another Machine
 
-Review first. This repository does not auto-install, overwrite config, grant hook
-trust or enable a proxy. Back up owner files before any approved change. Existing
-guard policy wins over these examples.
+Review first. This repository does not install itself, overwrite config, grant hook
+trust or enable a proxy. Back up the owner's files before any approved change. A guard
+that is already there wins over these examples.
 
-## Adapter layout
+## Claude Code
 
-The portable adapter expects `3d3d-guard.sh` beside it, and RTK at `~/.local/bin/rtk`.
-The guard must be executable. If installing the example in an approved location,
-copy both files together and use an absolute path to the adapter in config.
-If another guard already exists, review how to reference it; do not replace it blindly.
-
-The original machine used its existing guard in the Claude hooks directory. This
-public copy's adjacent-file layout is the only architectural portability change.
-
-## Codex config fragment
-
-Merge into existing config; replace `/ABSOLUTE/PATH` locally. Never copy hook trust
-hashes. The owner reviews/trusts the hook through Codex's supported hook interface.
-
-```toml
-[[hooks.PreToolUse]]
-matcher = "^Bash$"
-
-[[hooks.PreToolUse.hooks]]
-type = "command"
-command = "/usr/bin/python3 /ABSOLUTE/PATH/rtk-pre-tool.py"
-```
-
-Keep existing code-mode settings. Codex normalizes nested shell calls to Bash for
-hooks, and a rewrite requires `permissionDecision: allow` with `updatedInput.command`.
-[Official Codex hooks](https://learn.chatgpt.com/docs/hooks).
-
-## Claude config fragment
-
-The existing catastrophe guard stays first in registration. Merge only with approval:
+Copy `src/3d3d-guard.sh` to a folder of your own, keep it executable, and merge this into
+`~/.claude/settings.json`. Use absolute paths.
 
 ```json
 {
@@ -50,40 +23,84 @@ The existing catastrophe guard stays first in registration. Merge only with appr
 }
 ```
 
-Claude matching hooks run concurrently. Do not claim that array order makes a serial
-pipeline. Verify original and rewritten denial. RTK rewriting may trigger permission
-prompts unless the owner's allow-list covers it; review that permission explicitly.
-No broad permission allow-list is installed by this repository.
-[Claude hooks](https://code.claude.com/docs/en/hooks-guide).
+The second line is only for people who use [RTK](https://github.com/rtk-ai/rtk).
 
-## CodeGraph and instructions
+Matching hooks run in parallel, so the order in the list does not make a pipeline. That is
+why the guard judges both the plain command and the form that starts with `rtk`.
+RTK's rewriting may cause permission prompts unless your allow-list covers it. Review that
+permission yourself; this repository installs no allow-list.
+[Claude Code hooks](https://code.claude.com/docs/en/hooks-guide).
 
-Use CodeGraph on demand for broad structural questions only when the target has a
-usable index. Pass the explicit project path. Exclude legacy/vendor material with
-the installed version's supported configuration and verify stale rows disappear.
-Keep index databases out of commits. A directory named `.codegraph` alone proves nothing.
+Then prove it, in a new session. Ask for these two commands:
 
-Do not restore automatic prompt injection just because the installer offers it.
-For exact source, diffs or failure diagnosis, read the unfiltered text. After one
-irrelevant graph query, use targeted file search.
+```bash
+false && git push --force TOKEN_STACK_INERT_CANARY    # must come back as "3D3D guard BLOCKED"
+rm -rf ./a-folder-that-does-not-exist                 # must run
+```
 
-Keep agent instructions in a clear owner-approved source of truth. Installers can
-replace symlinks or duplicate guidance; verify after upgrades. Prefix RTK manually
-until the current client hook passes a behavioral test. Use `rtk proxy` for raw output.
+## What A Session Loads
 
-## Headroom and model defaults
+Run `claude -p "/context"` before and after each change. In order of effect here:
 
-Headroom stays off in this handoff. It is not required to run any script here.
-Do not change API routing or load a model to reproduce these tests. Context and effort
-recommendations are proposed pilots, not configuration changes to apply silently.
+- **Agents.** Keep an agent file in the project that uses it (`<project>/.claude/agents/`). Every description in
+  `~/.claude/agents/` loads in every session. [Subagents](https://code.claude.com/docs/en/sub-agents).
+- **Instructions.** Keep `CLAUDE.md` or `AGENTS.md` short, with one owner-approved source of truth. Installers can
+  replace links or repeat their guidance, so look again after an upgrade.
+  [Memory](https://code.claude.com/docs/en/memory).
+- **Skills.** Put the use case first and keep the description short. When the list is over its limit, some skills
+  are listed by name only. `/skill-doctor` shows what each one costs.
+  [Skills](https://code.claude.com/docs/en/skills).
+- **Compaction.** See the settings in [MEASUREMENTS.md](MEASUREMENTS.md#context).
 
-## Host probe prerequisites
+## Codex
+
+These parts were tested on Codex 0.154.0 in September 2026 and not since.
+
+The adapter expects `3d3d-guard.sh` beside it, and RTK at `~/.local/bin/rtk`. Copy both
+files together. If another guard already exists, review how to reference it; do not replace
+it blindly.
+
+Merge into the existing config and replace `/ABSOLUTE/PATH`. Never copy hook trust hashes.
+The owner reviews and trusts the hook through Codex's own hook interface.
+
+```toml
+[[hooks.PreToolUse]]
+matcher = "^Bash$"
+
+[[hooks.PreToolUse.hooks]]
+type = "command"
+command = "/usr/bin/python3 /ABSOLUTE/PATH/rtk-pre-tool.py"
+```
+
+Keep existing code-mode settings. Codex normalizes nested shell calls to Bash for
+hooks, and a rewrite requires `permissionDecision: allow` with `updatedInput.command`.
+[Official Codex hooks](https://learn.chatgpt.com/docs/hooks).
+
+### Host Probe
 
 `tools/host_probe.py --check` requires Codex, the owner's already-trusted hook and an
 already-trusted home project. It refuses to grant project trust. It disables MCP servers
-only for the fixture invocation and uses a loopback custom provider with no API auth.
-It runs in full-access mode with **fixed harmless calls only**; read the harness first.
-It does not disable or bypass hook trust. Normal model/provider quality is not tested.
+only for its own run and uses a loopback provider with no API auth.
+It runs in full-access mode with **fixed harmless calls only**; read the script first.
+It does not disable or bypass hook trust. Normal model quality is not tested.
 
-The fixture uses protocol/tool names observed on Codex 0.154.0. If an upgrade changes
-them, the check must fail; inspect official docs and the actual boundary before fixing it.
+The fixture uses protocol and tool names observed on Codex 0.154.0. If an upgrade changes
+them, the check must fail; read the official docs and look at the real boundary before
+fixing it.
+
+## CodeGraph And Raw Output
+
+Use [CodeGraph](https://github.com/colbymchenry/codegraph) on demand for broad questions
+about structure, and only when the project has a usable index. Pass the project path.
+Leave vendor and legacy folders out of the index and check that old rows are gone. Keep
+index databases out of commits. A folder named `.codegraph` alone proves nothing.
+
+Do not turn automatic prompt injection back on just because the installer offers it.
+For exact source, diffs or a failure, read the full text: `rtk proxy <command>` runs a
+command without shortening its output.
+
+## Proxies And Model Defaults
+
+No script here needs a proxy, and Headroom stays off on the source workstation. Do not
+change API routing or load a model to repeat these tests. The context and effort
+recommendations are proposed pilots, not settings to apply silently.

@@ -1,6 +1,6 @@
 """Exercise real Codex hooks with a loopback scripted Responses endpoint; no model/API spend.
 
-Only fixed git-status and inert printf commands are offered to the host. No command
+Only `git status` and a denial canary that cannot run (`false && ...`) are offered to the host. No command
 received from an external service or test payload is executed by this harness.
 """
 import argparse
@@ -16,7 +16,7 @@ import tomllib
 
 def probe(code_mode=True, deny=False):
     requests = []
-    command = "printf '%s\\n' 'git push --force TOKEN_STACK_INERT_CANARY'" if deny else 'git status'
+    command = 'false && git push --force TOKEN_STACK_INERT_CANARY' if deny else 'git status'
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):

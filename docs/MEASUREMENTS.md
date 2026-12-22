@@ -1,4 +1,7 @@
-# Measurements and recommendations
+# Measurements And Recommendations
+
+**These are the September 2026 numbers.** What a fresh session loads was measured again in
+December: [UPDATE-2026-12-22.md](UPDATE-2026-12-22.md).
 
 Local sample: September 4–12, 2026, ending 11:03:59 UTC. 84 top-level transcript
 files, 75 sessions, 13,231 unique request IDs. Subagent directories excluded. Provider
@@ -26,9 +29,10 @@ opportunity, not demonstrated savings. Fresh and cached input have different cos
 
 Recommendation: pilot a native 200k auto-compact threshold on ordinary tasks, keeping
 a larger-window exception. Do not assume removing `[1m]` enforces 200k: current
-Claude models can have native 1M windows. Claude Code 2.1.269 was installed; current
-official docs describe `claude --autocompact 200k` for one launch and
-`CLAUDE_CODE_DISABLE_1M_CONTEXT=1` for a model-window hold. Verify on the recipient's
+Claude models can have native 1M windows. The official docs, read in December 2026, give
+these settings: `claude --autocompact 200k` for one launch, `/autocompact 200k` for the
+current model, `"autoCompactWindow": 200000` in the settings file for every model, and
+`CLAUDE_CODE_DISABLE_1M_CONTEXT=1` to hold models to a 200k window. Verify on your own
 version before adoption. [Model configuration](https://code.claude.com/docs/en/model-config).
 
 ## Effort

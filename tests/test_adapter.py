@@ -152,12 +152,17 @@ class AdapterTests(unittest.TestCase):
 
     def test_canonical_multi_command_and_heredoc_denials(self):
         for command in ('git status; git push --force origin test-only-payload',
-                        "python3 - <<'PY'\nprint('git push --force')\nPY",
-                        "printf '%s\\n' 'git push --force TOKEN_STACK_INERT_CANARY'",
+                        "bash <<'E'\ngit push --force origin test-only-payload\nE",
+                        "false && git push --force TOKEN_STACK_INERT_CANARY",
                         'rtk git push --force origin test-only-payload'):
             result = invoke(payload(command))
             self.assertEqual(result.returncode, 2, result.stderr)
             self.assertIn('3D3D guard BLOCKED', result.stderr)
+
+    def test_dangerous_words_that_do_not_run_are_allowed(self):
+        for command in ("printf '%s\\n' 'git push --force'", "python3 - <<'PY'\nprint('git push --force')\nPY"):
+            result = invoke(payload(command))
+            self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_canonical_missing_empty_whitespace_and_malformed(self):
         for value in ({}, {'command': None}, {'command': []}):
