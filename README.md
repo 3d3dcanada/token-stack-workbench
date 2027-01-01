@@ -1,5 +1,8 @@
 # Token Stack Workbench
 
+[![Checks](https://github.com/3d3dcanada/token-stack-workbench/actions/workflows/checks.yml/badge.svg)](https://github.com/3d3dcanada/token-stack-workbench/actions/workflows/checks.yml)
+[![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](LICENSE)
+
 **Measure and check a coding agent setup that spends fewer tokens, and prove that its safety hook really fires.**
 
 This is the cleaned-up record of a Linux workstation where Claude Code runs every day. It holds a command guard with its test lists, a
@@ -93,6 +96,10 @@ This repository holds no transcripts, memory, credentials, customer records or p
 5. [docs/VERIFICATION.md](docs/VERIFICATION.md): what was proven, when, and what was not.
 6. [docs/HANDOFF.md](docs/HANDOFF.md): the September history: what was installed, corrected and rejected.
 7. [docs/SOURCES.md](docs/SOURCES.md): the official documentation used.
+
+## Contributing
+
+Fixes and ideas are welcome. [How to send one](https://github.com/3d3dcanada/.github/blob/main/CONTRIBUTING.md). Report a security problem [in private](../../security/advisories/new).
 
 ## Licence
 
